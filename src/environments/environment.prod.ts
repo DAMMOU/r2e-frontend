@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://r2e-backend.onrender.com/api',
+  apiUrl: 'http://localhost:8080/api',
   appName: 'Ready2Entreprise',
   version: '1.0.0'
 };

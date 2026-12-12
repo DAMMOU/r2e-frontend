@@ -423,3 +423,23 @@ $transition-normal: 0.3s ease;
   outline: 2px solid $primary-blue;
   outline-offset: -2px;
 }
+
+.language-selector {
+  margin: 0 15px;
+}
+
+.lang-select {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 5px 10px;
+  background: white;
+  cursor: pointer;
+}
+
+/* Style responsive */
+@media (max-width: 768px) {
+  .language-selector {
+    margin: 10px 0;
+    text-align: center;
+  }
+}

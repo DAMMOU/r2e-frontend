@@ -1,0 +1,13 @@
+{
+  "HEADER": {
+    "LOGO": "Ready2Entreprise",
+    "FEATURES": "Fonctionnalités",
+    "HOW_IT_WORKS": "Comment ça marche",
+    "FAQ": "FAQ",
+    "CONTACT": "Contact",
+    "LOGIN": "Se connecter",
+    "REGISTER": "S'inscrire",
+    "DASHBOARD": "Tableau de bord",
+    "LOGOUT": "Déconnexion"
+  }
+}
