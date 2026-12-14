@@ -22,8 +22,8 @@ interface Category {
   styleUrls: ['./faq.scss']
 })
 export class Faq {
-  searchQuery: string = '';
-  selectedCategory: string = 'all';
+  searchQuery = '';
+  selectedCategory = 'all';
   
   categories: Category[] = [
     { id: 'all', name: 'Toutes les questions' },

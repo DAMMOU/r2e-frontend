@@ -74,7 +74,6 @@
             "development": {
               "buildTarget": "r2e-frontend:build:development"
             }
-          
           },
           "defaultConfiguration": "development"
         },
@@ -100,11 +99,23 @@
               "src/styles.scss"
             ]
           }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
+            ]
+          }
         }
       }
     }
   },
   "cli": {
-    "analytics": false
+    "analytics": false,
+    "schematicCollections": [
+      "angular-eslint"
+    ]
   }
 }
