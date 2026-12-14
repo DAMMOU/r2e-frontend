@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-test:
     runs-on: ubuntu-latest
@@ -26,25 +33,35 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Tests
-        run: npm test -- --watch=false --browsers=ChromeHeadless
+      - name: Tests avec couverture
+        run: npm test -- --watch=false --browsers=ChromeHeadless --code-coverage
 
       - name: Build
         run: npm run build
 
       - name: Garder le build Angular
+        if: matrix.node-version == 22
         uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
           path: dist/r2e-frontend/browser
           retention-days: 7
-        
+
+      - name: Garder le rapport de couverture
+        if: matrix.node-version == 22
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-frontend
+          path: coverage
+          retention-days: 7
+
   docker-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: build-test
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Construire l'image Docker
         run: docker build -t r2e-frontend:ci .
