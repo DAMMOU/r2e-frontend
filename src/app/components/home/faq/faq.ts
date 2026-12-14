@@ -1,4 +1,4 @@
-import { Component, NgModule } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -22,8 +22,8 @@ interface Category {
   styleUrls: ['./faq.scss']
 })
 export class Faq {
-  searchQuery: string = '';
-  selectedCategory: string = 'all';
+  searchQuery = '';
+  selectedCategory = 'all';
   
   categories: Category[] = [
     { id: 'all', name: 'Toutes les questions' },
