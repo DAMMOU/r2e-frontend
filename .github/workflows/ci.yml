@@ -41,7 +41,7 @@ jobs:
         run: npm test -- --watch=false --browsers=ChromeHeadlessNoSandbox --code-coverage
 
       - name: Build
-        run: npm run build
+        run: npm run build -- --configuration production
 
       - name: Garder le build Angular
         if: matrix.node-version == 22
@@ -81,3 +81,84 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  publish:
+    runs-on: ubuntu-latest
+    needs: docker-build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      tag: ${{ steps.tag.outputs.short }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Calculer le tag court
+        id: tag
+        run: echo "short=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
+
+      - name: Login GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build et push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/dammou/r2e-frontend:sha-${{ steps.tag.outputs.short }}
+
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    env:
+      GCP_PROJECT: project-18e29d52-ab54-44af-838
+      GCP_ZONE: europe-west9-a
+      VM_NAME: r2e-vm
+
+    steps:
+      - name: Authentification Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: projects/164133863945/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: github-deployer@project-18e29d52-ab54-44af-838.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Connecter la VM au registre
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          gcloud compute ssh "$VM_NAME" \
+            --project="$GCP_PROJECT" --zone="$GCP_ZONE" --tunnel-through-iap \
+            --command="echo '$GHCR_TOKEN' | sudo docker login ghcr.io -u $ACTOR --password-stdin"
+
+      - name: Déployer le frontend
+        run: |
+          TAG="sha-${{ needs.publish.outputs.tag }}"
+          gcloud compute ssh "$VM_NAME" \
+            --project="$GCP_PROJECT" --zone="$GCP_ZONE" --tunnel-through-iap \
+            --command="cd /opt/r2e \
+              && sudo touch .env \
+              && sudo sed -i '/^FRONTEND_TAG=/d' .env \
+              && echo FRONTEND_TAG=$TAG | sudo tee -a .env > /dev/null \
+              && sudo docker compose pull frontend \
+              && sudo docker compose up -d \
+              && sudo docker logout ghcr.io"
+
+      - name: Vérifier que le frontend répond
+        run: |
+          gcloud compute ssh "$VM_NAME" \
+            --project="$GCP_PROJECT" --zone="$GCP_ZONE" --tunnel-through-iap \
+            --command='for i in $(seq 1 30); do curl -fsS http://localhost:4200 > /dev/null && echo "Frontend OK" && exit 0; sleep 5; done; cd /opt/r2e && sudo docker compose logs --tail=50 frontend; exit 1'
